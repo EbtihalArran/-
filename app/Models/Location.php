@@ -11,8 +11,11 @@ class Location extends Model
 
     protected $fillable = ['city','country','street_address'];
 
-    // public function products()
-    // {
-    //     return $this->hasMany(Product::class);
-    // }
+    protected $hidden = [
+        'created_at', 'updated_at'
+    ];
+
+    public function profile(){
+        return $this->belongsTo(Profile::class,'location_id');
+    }
 }

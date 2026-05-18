@@ -9,10 +9,15 @@ class CartProduct extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['cart_id', 'product_id'];
+    protected $table="cart_products";
+
+    protected $fillable = ['cart_id', 'product_id','quantity'];
 
     public function product()
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class,'product_id');
+    }
+    public function cart(){
+        return $this->belongsTo(Cart::class,'cart_id');
     }
 }

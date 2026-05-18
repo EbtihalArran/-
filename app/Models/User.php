@@ -14,38 +14,45 @@ class User extends Authenticatable
 
 
     protected $fillable = [
-        'first_name',
-        'last_name',
         'phonenumber',
         'password',
+        'user_name',
         'email',
-        'image',
-        'location_id',
-        'role',
-        'gender',
-        'birthdate'
+        'role'
+    ];
+    protected $hidden = [
+        'created_at', 'updated_at','password',
     ];
 
 
-    public function creditCard()
-    {
-        return $this->hasOne(CreditCard::class,'user_id');
-    }
+    // public function creditCard()
+    // {
+    //     return $this->hasOne(CreditCard::class,'user_id');
+    // }
 
     public function shop()
     {
         // return $this->hasOne(Shop::class, 'owner');
-        return $this->hasOne(Shop::class);
+        return $this->hasOne(Shop::class,'user_id');
     }
 
-    public function location()
-    {
-        // return $this->hasOne(Shop::class, 'owner');
-        return $this->belongsTo(Location::class);
-    }
 
     public function orders()
     {
-        return $this->hasMany(Order::class);
+        return $this->hasMany(Order::class,'user_id','id');
     }
+
+  public function cart()
+{
+    return $this->hasOne(Cart::class,'id');
+}
+    
+
+    public function profile(){
+        return $this->hasOne(Profile::class, 'user_id', 'id')
+           ;
+
+    }
+
+
 }

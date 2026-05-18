@@ -19,11 +19,14 @@ class ShopController extends Controller
      *
      * @return \Illuminate\Http\JsonResponse
      */
-    public function index()
+    public function index(Request $request)
     {
         try {
-            $shops = Shop::with('products')->get();
-            return response()->json($shops);
+            $shops = Shop::Search($request->query())->paginate(5);
+            return response()->json([
+                'status' => 'success',
+                'shops' => $shops
+            ], 200);
         } catch (Exception $e) {
             return response()->json(['error' => 'Something went wrong while fetching shops.', 'message' => $e->getMessage()], 500);
         }
@@ -37,15 +40,11 @@ class ShopController extends Controller
      */
     public function store(Request $request)
     {
-
         try {
-
-
-
             // Validate request
             $validated = $request->validate([
                 'name' => 'required|string|max:255',
-                'image_logo' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+                'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
                 'full_name' => 'required|string|max:255',
                 'card_number' => 'required|string|size:16',
                 'expiration_date' => 'required|string',
@@ -74,34 +73,14 @@ class ShopController extends Controller
 
             $creditCard->save();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-            $path = $request->file('image_logo')->store('shops', 'public');
+            $path = $request->file('image')->store('shops', 'public');
             $imageUrl = asset('storage/' . $path);
 
 
             // Create shop
             $shop = Shop::create([
                 'name' => $request->name,
-                'owner' => $request->user()->id,
+                'user_id' => $request->user()->id,
                 'image' => $imageUrl,
             ]);
 
@@ -124,13 +103,13 @@ class ShopController extends Controller
     public function show($id)
     {
         try {
-            $shop = Shop::find($id);
+            $shop = Shop::with(['products'])->find($id);
 
             if (!$shop) {
                 return response()->json(['error' => 'Shop not found'], 404);
             }
 
-            return response()->json($shop->load(['owner', 'products']), 200);
+            return response()->json($shop->load(['user', 'products']), 200);
         } catch (Exception $e) {
             return response()->json(['error' => 'Failed to fetch shop.', 'message' => $e->getMessage()], 500);
         }
@@ -197,7 +176,7 @@ class ShopController extends Controller
 
 
             // Handle image upload
-            if ($request->hasFile('image_logo')) {
+            if ($request->hasFile('image')) {
                 // Delete the old image if it exists
                 if (!empty($shop->image)) {
                     // Extract the relative path and delete it
@@ -205,7 +184,7 @@ class ShopController extends Controller
                     Storage::disk('public')->delete($relativePath);
                 }
                 // Store the new image
-                $path = $request->file('image_logo')->store('shops', 'public');
+                $path = $request->file('image')->store('shops', 'public');
 
                 // Generate the full URL for third-party storage (e.g., Cloudinary)
                 // Example: Replace with your actual third-party URL structure

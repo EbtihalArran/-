@@ -21,50 +21,12 @@ class ProductController extends Controller
      *
      * @return \Illuminate\Http\JsonResponse
      */
-//     public function index(Request $request,$shopId)
-//     {
-//         try {
-// // return response()->json(['shopId' => $shopId], 200);
-
-//             $shop = Shop::find(['id'=>$shopId]);
-//             // $shop = Shop::find(['id'=>$shopId]);
-//             if (!$shop) {
-//                 return response()->json(['error' => 'Shop not found'], 404);
-//             }
-// return response()->json(['shop products' => $shop->products()], 200);
-//             $products = $shop->products;
-//             return response()->json($products, 200);
-//         } catch (Exception $e) {
-//             return response()->json(['error' => 'Failed to fetch products.', 'message' => $e->getMessage()], 500);
-//         }
-//     }
-
-
-public function index(Request $request, $shopId)
-{
-    try {
-        // Find the shop by ID
-        $shop = Shop::find($shopId);
-
-        if (!$shop) {
-            return response()->json(['error' => 'Shop not found'], 404);
-        }
-
-        // Fetch products related to the shop
-        $products = $shop->products;
-
-        return response()->json(['products' => $products], 200);
-    } catch (\Exception $e) {
-        return response()->json([
-            'error' => 'Failed to fetch products.',
-            'message' => $e->getMessage()
-        ], 500);
-    }
-}
-
-public function getAllProducts(Request $request){
-    try {
-        $products = Product::with(['category', 'brand'])->get(); // Eager load relations
+    
+    public function getAllProducts(Request $request){
+        try {
+        $products = Product::with(['category', 'brand'])
+        ->Search($request->query())
+        ->paginate(5); 
         return response()->json([
            'success' => true,
             'data' => $products
@@ -78,6 +40,79 @@ public function getAllProducts(Request $request){
     
 }
 }
+
+
+
+
+public function getProductInSpecificShop(Request $request,$ShopId){
+    try {
+
+        $products = Shop::
+        find($ShopId)->products()
+        ->Search($request->query())
+        ->paginate(5); // Eager load relations
+
+        return response()->json([
+           'success' => true,
+            'data' => $products->load(['category','brand'])
+        ]);
+    } catch (Exception $e) {
+        return response()->json([
+           'success' => false,
+           'message' => 'Failed to fetch the products.',
+            'error' => $e->getMessage()
+        ], 500);
+    
+}
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     /**
      * Store a newly created product for a shop.
@@ -138,12 +173,10 @@ public function getAllProducts(Request $request){
      */
     public function show($productId): JsonResponse
     {
-
         $product = Product::find($productId);
-
         try {
             return response()->json([
-                'success' => true,
+                'status' => 'success',
                 'data' => $product->load(['category', 'brand']),
             ]);
         } catch (Exception $e) {
@@ -170,7 +203,7 @@ public function getAllProducts(Request $request){
             }
 
             // if ($request->user()->id !== $shop->owner || $product->shop_id !== $shopId) {
-            if ($request->user()->id !== $shop->owner) {
+            if ($request->user()->id !== $shop->user) {
                 return response()->json(['error' => 'Permission denied', 'shop_id' => $shopId, 'product_id' => $productId, 'user_id' => $request->user()->id, 'shop_owner' => $shop->owner], 403);
             }
 
@@ -188,7 +221,6 @@ public function getAllProducts(Request $request){
 
             $imageUrl = $product->image;
 
-            // Handle image upload
             if ($request->hasFile('product_image')) {
                 $relativePath = str_replace(asset('storage') . '/', '', $product->image);
                 Storage::disk('public')->delete($relativePath);
@@ -236,8 +268,8 @@ public function getAllProducts(Request $request){
             if (!$product || !$shop) {
                 return response()->json(['error' => 'Product or shop not found'], 404);
             }
-
-
+            
+            
             // if ($request->user()->id !== $shop->owner || $product->shop_id !== $shopId) {
                 if ($request->user()->id !== $shop->owner) {
                 return response()->json(['error' => 'Permission denied'], 403);
@@ -251,7 +283,7 @@ public function getAllProducts(Request $request){
             }
 
             $product->delete();
-
+            
             return response()->json([
                 'success' => true,
                 'message' => 'Product deleted successfully',
@@ -263,3 +295,45 @@ public function getAllProducts(Request $request){
 }
 
 
+
+
+    //     public function index(Request $request,$shopId)
+    //     {
+    //         try {
+    // // return response()->json(['shopId' => $shopId], 200);
+    
+    //             $shop = Shop::find(['id'=>$shopId]);
+    //             // $shop = Shop::find(['id'=>$shopId]);
+    //             if (!$shop) {
+    //                 return response()->json(['error' => 'Shop not found'], 404);
+    //             }
+    // return response()->json(['shop products' => $shop->products()], 200);
+    //             $products = $shop->products;
+    //             return response()->json($products, 200);
+    //         } catch (Exception $e) {
+    //             return response()->json(['error' => 'Failed to fetch products.', 'message' => $e->getMessage()], 500);
+    //         }
+    //     }
+    
+    
+    // public function index(Request $request, $shopId)
+    // {
+    //     try {
+    //         // Find the shop by ID
+    //         $shop = Shop::find($shopId);
+    
+    //         if (!$shop) {
+    //             return response()->json(['error' => 'Shop not found'], 404);
+    //         }
+    
+    //         // Fetch products related to the shop
+    //         $products = $shop->products;
+    
+    //         return response()->json(['products' => $products], 200);
+    //     } catch (\Exception $e) {
+    //         return response()->json([
+    //             'error' => 'Failed to fetch products.',
+    //             'message' => $e->getMessage()
+    //         ], 500);
+    //     }
+    // }

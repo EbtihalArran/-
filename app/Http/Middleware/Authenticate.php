@@ -18,17 +18,16 @@ class Authenticate
      * @param  string[]  ...$guards
      * @return mixed
      */
-    public function handle(Request $request, Closure $next, ...$guards)
-    {
-        if (Auth::guard('sanctum')->guest()) {
-            // Authentication failed, return Unauthorized response
-            return response()->json([
-                'message' => 'Unauthenticated.'
-            ], Response::HTTP_UNAUTHORIZED);
-        }
-
-        return $next($request);
+    public function handle($request, Closure $next)
+{
+    if (!$request->user()) {
+        return response()->json([
+            'message' => 'Unauthenticated'
+        ], 401);
     }
+
+    return $next($request);
+}
 
 
     /**

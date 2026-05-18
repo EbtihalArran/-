@@ -42,6 +42,7 @@ class CategoryController extends Controller
     {
         $request->validate([
             'name' => 'required|unique:categories,name|string|max:255',
+            'image' => 'nullable|image'
         ]);
 
         try {

@@ -16,7 +16,11 @@ return new class extends Migration
         Schema::create('brands', function (Blueprint $table) {
             $table->id();
             $table->string('name',50)->unique();
+            $table->string('description');
+            $table->string('image')->nullable();
+            $table->softDeletes();
             $table->timestamps();
+
         });
     }
 

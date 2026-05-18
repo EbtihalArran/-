@@ -11,16 +11,24 @@ class Shop extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['name', 'owner', 'image'];
+    protected $fillable = ['name', 'user_id', 'image', 'description'];
 
-    public function owner()
+    public function user()
     {
-        return $this->belongsTo(User::class,'owner');
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function products()
     {
-        return $this->hasMany(Product::class);
+        return $this->hasMany(Product::class, 'shop_id');
+    }
+
+
+    public function scopeSearch($query, $filters)
+    {
+        if ($filters['name'] ?? false) {
+            $query->where('name', 'like', '%' . $filters['name'] . '%');
+        }
     }
 }
 

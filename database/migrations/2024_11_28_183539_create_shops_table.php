@@ -16,9 +16,10 @@ return new class extends Migration
         Schema::create('shops', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->unsignedBigInteger('owner');
-            $table->foreign(columns: 'owner')->references('id')->on('users')->onDelete('cascade');
-            $table->string('image');
+            $table->string('description')->nullable();
+            $table->unsignedBigInteger('user_id');
+            $table->foreign( 'user_id')->references('id')->on('users')->onDelete('cascade');
+            $table->string('image')->nullable();
             $table->timestamps();
         });
     }

@@ -38,40 +38,39 @@ class BrandController extends Controller
     /**
      * Store a newly created brand in storage.
      */
-    public function store(CreateBrandRequest $request): JsonResponse
-    {
-        try {
+   public function store(CreateBrandRequest $request): JsonResponse
+{
+    try {
 
-            // return response()->json([
-            //     'success' => true,
-            //     'message' => 'this is a dummy message create',
+        // البيانات بعد الفاليديشن
+        $data = $request->validated();
 
-            //     'validatited' => $request->validated(),
-            // ], 200);
+        // إنشاء البراند فعلياً
+        $brand = Brand::create($data);
 
+        return response()->json([
+            'success' => true,
+            'message' => 'Brand created successfully.',
+            'data' => $brand,
+        ], 201);
 
-            $brand = Brand::create($request->validated());
+    } catch (QueryException $e) {
 
-            return response()->json([
-                'success' => true,
-                'message' => 'Brand created successfully.',
-                'data' => $brand,
-            ], 201);
-        } catch (QueryException $e) {
-            // Handle database-related errors (e.g., unique constraint violations)
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to create brand due to database error.',
-                'error' => $e->getMessage(),
-            ], 400);
-        } catch (Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'An unexpected error occurred while creating the brand.',
-                'error' => $e->getMessage(),
-            ], 500);
-        }
+        return response()->json([
+            'success' => false,
+            'message' => 'Failed to create brand due to database error.',
+            'error' => $e->getMessage(),
+        ], 400);
+
+    } catch (Exception $e) {
+
+        return response()->json([
+            'success' => false,
+            'message' => 'An unexpected error occurred while creating the brand.',
+            'error' => $e->getMessage(),
+        ], 500);
     }
+}
 
     /**
      * Display the specified brand.

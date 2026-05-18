@@ -22,9 +22,11 @@ class CreateBrandRequest extends FormRequest
      * @return array<string, mixed>
      */
     public function rules()
-    {
-        return [
-            'name' => 'required|string|max:15|unique:brands,name',
-        ];
-    }
+{
+    return [
+        'name' => 'required|string|max:15|unique:brands,name',
+        'description' => 'required|string',
+        'image' => 'nullable|string',
+    ];
+}
 }

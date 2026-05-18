@@ -17,9 +17,9 @@ class LocationFactory extends Factory
     public function definition()
     {
         return [
-            'country' => 'Syria',
-            'city' => 'Alrohaiba',
-            'street_address'=> 'The public street'
+            'country' => $this->faker->country,
+            'city' => $this->faker->city,
+            'street_address' => $this->faker->streetAddress
         ];
     }
 }

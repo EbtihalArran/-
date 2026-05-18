@@ -17,21 +17,15 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
+            $table->string('user_name');
             $table->string('phonenumber')->unique();
             $table->string('password');
+            $table->enum('role', ['admin', 'user','super_admin'])->default('user');
             $table->string('email')->unique();
-            $table->string('first_name');
-            $table->string('last_name');
-            $table->string('image')->nullable();
-            $table->date('birthdate')->nullable();
-            $table->enum('gender', ['male', 'female']);
-            $table->string('role')->default('user');
-            $table->unsignedBigInteger('location_id');
-            $table->foreign('location_id')->references('id')->on('locations')->onDelete('cascade');
             $table->timestamps();
         });
     }
-    
+
     // $table->string('first_name');
     // $table->string('last_name');
     // $table->string('location')->nullable();

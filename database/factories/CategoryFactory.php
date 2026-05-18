@@ -18,10 +18,11 @@ class CategoryFactory extends Factory
     protected $model= Category::class;
     public function definition():array
     {
+     
         return [
-            'name'=> $this->faker->unique()->word(),
-            'created_at'=> $this->faker->date(),
-            'updated_at'=> $this->faker->date(),
+            'name' => $this->faker->unique()->word(), // Generate a unique word for the category name
+            'image' => $this->faker->imageUrl(640, 480, 'categories', true), // Generate a placeholder image URL
+            'deleted_at' => null, // No soft delete by default
         ];
     }
 

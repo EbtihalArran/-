@@ -15,6 +15,6 @@ class LocationSeeder extends Seeder
      */
     public function run()
     {
-        Location::factory()->count(1)->create();
+        Location::factory()->count(10)->create();
     }
 }

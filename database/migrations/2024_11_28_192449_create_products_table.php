@@ -19,10 +19,10 @@ return new class extends Migration
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('description');
+            $table->string('description')->nullable();
             $table->double('price', 8, 2);  // Fixed precision for price (8 digits, 2 decimals)
-            $table->integer('available_numbers');
-            $table->string('image');
+            $table->integer('quantity')->default(0);
+            $table->string('image')->nullable();
             
             // Add the missing columns for category_id and brand_id
             $table->unsignedBigInteger('category_id');  // This creates the category_id column
@@ -31,9 +31,9 @@ return new class extends Migration
             
 
             // Add the foreign key constraints after the columns are defined
-            $table->foreign('category_id')->references('id')->on('categories')->OnDelete('cascade');
-            $table->foreign('brand_id')->references('id')->on('brands')->OnDelete();
-            $table->foreign('shop_id')->references('id')->on('shops')->OnDelete();
+            $table->foreign('category_id')->references('id')->on('categories')->cascadeOnDelete();
+            $table->foreign('brand_id')->references('id')->on('brands')->cascadeOnDelete();
+            $table->foreign('shop_id')->references('id')->on('shops')->cascadeOnDelete();
             
 
 
