@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use App\Events\OrderCreated;
 use App\Jobs\ProcessDailySalesJob;
 use Illuminate\Support\Facades\Log;
+use Exception;
 
 class OrderController extends Controller
 {
@@ -37,7 +38,8 @@ class OrderController extends Controller
         return response()->json(['success' => true, 'data' => $allOrders], 200);
     }
 
-  /*  public function store(Request $request)
+  /*  //هي دالة الستور قبل التعديل 
+   public function store(Request $request)
     {
         $request->validate([
             'first_name' => 'required|string|max:25|min:3',
@@ -114,7 +116,7 @@ class OrderController extends Controller
 public function store(Request $request)
 {
     $user = Auth::user();
-    Log::info("TEST WORKING 🔥");
+    Log::info("TEST WORKING ");
     Log::info("Server: " . gethostname());
     if (!$user) {
         return response()->json([
@@ -132,8 +134,10 @@ public function store(Request $request)
         'phone' => 'required|string|digits:10',
         'payment_method' => 'required|string'
     ]);
-
-  /* // هوت لما استخدمنا الQueue  للطلب التاني 
+    
+  // هوت لما استخدمنا الQueue  للطلب التاني 
+  /*
+   // هوت لما استخدمنا الQueue  للطلب التاني 
 
     ProcessOrderJob::dispatch(
         $validated,
@@ -141,13 +145,8 @@ public function store(Request $request)
     );
    */
 
-
-
-
-
-
-  /*  
-//   هون لما استخدمتا ال Event للطلب التالت
+ //   هون لما استخدمتا ال Event للطلب التالت
+ /* 
     event(new OrderCreated(
     $request->all(),
     Auth::id()
@@ -177,142 +176,194 @@ public function store(Request $request)
 
 
 
+public function update(Request $request, $orderId)
+{
+    $request->validate([
+        'products' => 'required|array',
+        'products.*.id' => 'required|exists:products,id',
+        'products.*.quantity' => 'required|numeric|min:1',
+        'country' => 'nullable|string',
+        'city' => 'nullable|string',
+        'streetAddress' => 'nullable|string',
+        'payment_method' => 'nullable|string|in:cash,credit card',
+    ]);
 
-    public function update(Request $request, $orderId)
-    {// Fetch the order along with its products and ensure it belongs to the authenticated user
-        $order = Order::where([
-            'id' => $orderId,
-            'user_id' => $request->user()->id,
-        ])->with('products')->first();
+    try {
 
-        if (!$order) {
-            return response()->json(['success' => false, 'message' => 'Order not found or you do not have permission to update it.'], 404);
-        }
+        DB::transaction(function () use ($request, $orderId) {
 
-        // Check if the order was created more than an hour ago
-        $orderCreatedAt = Carbon::parse($order->created_at);
-        $currentTime = Carbon::now();
+            $order = Order::where([
+                'id' => $orderId,
+                'user_id' => $request->user()->id,
+            ])
+            ->with('products')
+            ->lockForUpdate()
+            ->first();
+            
+            if (!$order) {
+                throw new Exception(
+                    'Order not found or you do not have permission to update it.'
+                );
+            }
 
-        if ($orderCreatedAt->diffInMinutes($currentTime) >= 60) {
-            return response()->json([
-                'success' => false,
-                'message' => 'You can only update your order one hour after it was created.',
-            ], 403);
-        }
+            // تعطيل شرط الساعة أثناء التطوير المحلي فقط
+            if (!app()->isLocal()) {
 
-        // Validate incoming data
-        $request->validate([
-            'products' => 'required|array', // Ensure products is an array
-            'products.*.id' => 'required|exists:products,id', // Validate each product id
-            'products.*.quantity' => 'required|numeric|min:1', // Validate each product quantity
-            'country' => 'nullable|string',
-            'city' => 'nullable|string',
-            'streetAddress' => 'nullable|string',
-            'payment_way' => 'nullable|string|in:cash,credit card',
-        ]);
-        // return response()->json(['success' => true, 'message' => 'this is route is working!'], 200);
+                $orderCreatedAt = Carbon::parse($order->created_at);
+                $currentTime = Carbon::now();
 
-        // Handle location update
-        $location = $order->location; // Assuming an Order has a location relationship
-        if ($request->filled(['country', 'city', 'streetAddress'])) {
+                if ($orderCreatedAt->diffInMinutes($currentTime) >= 60) {
+                    throw new Exception(
+                        'You can only update your order one hour after it was created.'
+                    );
+                }
+            }
 
-            $location = Location::Create(
-                [
+            if ($request->filled(['country', 'city', 'streetAddress'])) {
+
+                $location = Location::create([
                     'country' => $request->country,
                     'city' => $request->city,
                     'street_address' => $request->streetAddress,
-                ]
-            );
-            $order->update(['location_id' => $location->id]);
-        }
-
-        // Update products in the order
-        $totalPrice = 0;
-        $existingProducts = $order->products->keyBy('id'); // Map existing products by ID for easy lookup
-
-        foreach ($request->products as $productData) {
-
-            $productId = $productData['id'];
-            $newQuantity = $productData['quantity'];
-            // Check if the product exists in the order
-            if ($existingProducts->has($productId)) {
-                $existingProduct = $existingProducts[$productId];
-                $currentQuantity = $existingProduct->pivot->quantity;
-
-                // If the quantity has changed, update it
-                if ($currentQuantity != $newQuantity) {
-                    $productModel = Product::findOrFail($productId);
-                    $totalQuantity = $productModel->quantity + $currentQuantity;
-
-                    if (!($totalQuantity >= $newQuantity)) {
-                        return response()->json([
-                            'status' => 'failed',
-                            'message' => 'Insufficient stock for product: ' . $productModel->name,
-                        ], 400);
-                    }
-
-                    // Adjust stock (return previous quantity to stock, then subtract new quantity)
-                    $productModel->update([
-                        'quantity' => $totalQuantity - $newQuantity,
-                    ]);
-
-                    // Update the pivot table
-                    $order->products()->updateExistingPivot($productId, ['quantity' => $newQuantity]);
-                }
-
-                // Update total price
-                $totalPrice += $existingProduct->price * $newQuantity;
-            } else {
-                // If the product is new, attach it
-                $productModel = Product::findOrFail($productId);
-
-                // Check stock availability
-                if ($productModel->quantity < $newQuantity) {
-                    return response()->json([
-                        'status' => 'failed',
-                        'message' => 'Insufficient stock for product: ' . $productModel->name,
-                    ], 400);
-                }
-
-                // Deduct stock
-                $productModel->update([
-                    'quantity' => $productModel->quantity - $newQuantity,
                 ]);
 
-                // Attach the new product to the order
-                $order->products()->attach($productId, ['quantity' => $newQuantity]);
-
-                // Update total price
-                $totalPrice += $productModel->price * $newQuantity;
+                $order->update([
+                    'location_id' => $location->id
+                ]);
             }
-        }
 
-        // Remove products from the order if they are no longer in the updated list
-        $updatedProductIds = collect($request->products)->pluck('id')->toArray();
-        $productsToRemove = $existingProducts->keys()->diff($updatedProductIds);
+            $totalPrice = 0;
 
-        foreach ($productsToRemove as $productId) {
-            $productModel = Product::findOrFail($productId);
-            $removedQuantity = $existingProducts[$productId]->pivot->quantity;
+            $existingProducts = $order->products->keyBy('id');
 
-            // Return stock to the product
-            $productModel->update([
-                'quantity' => $productModel->quantity + $removedQuantity,
+            foreach ($request->products as $productData) {
+
+                $productId = $productData['id'];
+                $newQuantity = $productData['quantity'];
+
+                if ($existingProducts->has($productId)) {
+
+                    $existingProduct = $existingProducts[$productId];
+                    $currentQuantity = $existingProduct->pivot->quantity;
+
+                    if ($currentQuantity != $newQuantity) {
+
+                        $productModel = Product::where('id', $productId)
+                            ->lockForUpdate()
+                            ->firstOrFail();
+                            Log::info('BEFORE SLEEP', [
+                             'product_id' => $productId,
+                             'time' => now()->format('H:i:s')
+                                 ]);
+                            sleep(10);
+                            Log::info('AFTER SLEEP', [
+                            'product_id' => $productId,
+                            'time' => now()->format('H:i:s')
+                            ]);
+                        $totalQuantity =
+                            $productModel->quantity + $currentQuantity;
+
+                        if ($totalQuantity < $newQuantity) {
+                            throw new Exception(
+                                'Insufficient stock for product: ' .
+                                $productModel->name
+                            );
+                        }
+
+                        $productModel->update([
+                            'quantity' =>
+                                $totalQuantity - $newQuantity,
+                        ]);
+
+                        $order->products()->updateExistingPivot(
+                            $productId,
+                            [
+                                'quantity' => $newQuantity
+                            ]
+                        );
+                    }
+
+                    $totalPrice +=
+                        $existingProduct->price * $newQuantity;
+
+                } else {
+
+                    $productModel = Product::where('id', $productId)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    if ($productModel->quantity < $newQuantity) {
+                        throw new Exception(
+                            'Insufficient stock for product: ' .
+                            $productModel->name
+                        );
+                    }
+
+                    $productModel->update([
+                        'quantity' =>
+                            $productModel->quantity - $newQuantity,
+                    ]);
+
+                    $order->products()->attach(
+                        $productId,
+                        [
+                            'quantity' => $newQuantity
+                        ]
+                    );
+
+                    $totalPrice +=
+                        $productModel->price * $newQuantity;
+                }
+            }
+
+            $updatedProductIds = collect($request->products)
+                ->pluck('id')
+                ->toArray();
+
+            $productsToRemove = $existingProducts
+                ->keys()
+                ->diff($updatedProductIds);
+
+            foreach ($productsToRemove as $productId) {
+
+                $productModel = Product::where('id', $productId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $removedQuantity =
+                    $existingProducts[$productId]
+                        ->pivot
+                        ->quantity;
+
+                $productModel->update([
+                    'quantity' =>
+                        $productModel->quantity + $removedQuantity,
+                ]);
+
+                $order->products()->detach($productId);
+            }
+
+            $order->update([
+                'total' => $totalPrice,
+                'payment_method' => $request->payment_method,
             ]);
-
-            // Detach the product from the order
-            $order->products()->detach($productId);
-        }
-
-        // Update the total price of the order
-        $order->update(['total_price' => $totalPrice,'payment_way' => $request->payment_way]);
+        });
 
         return response()->json([
             'status' => 'success',
             'message' => 'Order updated successfully.',
-            'order' => $order->load('products'),
+            'order' => Order::with('products')
+                ->find($orderId),
         ]);
+
+    } catch (\Exception $e) {
+
+        return response()->json([
+            'status' => 'failed',
+            'message' => $e->getMessage(),
+        ], 500);
     }
+}
 
     public function destroy(Request $request, $orderId)
     {

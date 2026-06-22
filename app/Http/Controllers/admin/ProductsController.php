@@ -37,7 +37,7 @@ class ProductsController extends Controller
             'quantity' => 'required|integer|min:1',
             'category_id' => 'required|exists:categories,id',
             'brand_id' => 'required|exists:brands,id',
-//            'shop_id' => 'required|exists:shops,id',
+            'shop_id' => 'required|exists:shops,id',
             'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ]);
 
@@ -67,4 +67,39 @@ class ProductsController extends Controller
             'shop' => $product,
         ], 201);
     }
+
+    public function addProduct(Request $request)
+{
+    $request->validate([
+        'name' => 'required|string|max:255',
+        'description' => 'nullable|string|max:1000',
+        'price' => 'required|numeric|min:0',
+        'quantity' => 'required|integer|min:1',
+        'category_id' => 'required|exists:categories,id',
+        'brand_id' => 'required|exists:brands,id',
+        'shop_id' => 'required|exists:shops,id',
+        'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+    ]);
+
+    $image_path = $this->uploadImage($request);
+
+    $user = $request->user();
+
+    $product = Product::create([
+        'name' => $request->name,
+        'brand_id' => $request->brand_id,
+        'category_id' => $request->category_id,
+        'shop_id' => $user->shop->id,
+        'description' => $request->description,
+        'quantity' => $request->quantity,
+        'image' => $image_path,
+        'user_id' => $user->id,
+        'price' => $request->price
+    ]);
+
+    return response()->json([
+        'message' => 'product added successfully',
+        'product' => $product,
+    ], 201);
+}
 }

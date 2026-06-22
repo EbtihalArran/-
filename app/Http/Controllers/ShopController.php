@@ -38,7 +38,7 @@ class ShopController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\JsonResponse
      */
-    public function store(Request $request)
+   /* public function store(Request $request)
     {
         try {
             // Validate request
@@ -93,6 +93,10 @@ class ShopController extends Controller
             return response()->json(['error' => 'Failed to create shop.', 'message' => $e->getMessage()], 500);
         }
     }
+*/
+   
+
+
 
     /**
      * Display the specified shop along with its products.
@@ -310,4 +314,42 @@ class ShopController extends Controller
             return response()->json(['error' => 'Failed to add product.', 'message' => $e->getMessage()], 500);
         }
     }
+
+   public function store(Request $request)
+{
+    $request->validate([
+        'name' => 'required|string|max:255',
+        'description' => 'required|string|max:1000',
+        'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+    ]);
+
+    $user = $request->user();
+
+    if (!$user) {
+        return response()->json([
+            'message' => 'Unauthenticated user'
+        ], 401);
+    }
+
+    $image_path = null;
+
+    // ✅ رفع الصورة فقط إذا موجودة
+    if ($request->hasFile('image')) {
+        $image_path = $this->uploadImage($request);
+    }
+
+    $shop = Shop::create([
+        'name' => $request->name,
+        'description' => $request->description,
+        'image' => $image_path,
+        'user_id' => $user->id,
+    ]);
+
+    return response()->json([
+        'message' => 'Shop created successfully',
+        'shop' => $shop,
+    ], 201);
 }
+}
+
+
