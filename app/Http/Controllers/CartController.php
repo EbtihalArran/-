@@ -49,69 +49,10 @@ class CartController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\JsonResponse
      */
-   /* public function AddToCart(Request $request)
-    {
-
-
-
-        try {
-            $request->validate([
-                'product_id' => 'required|exists:products,id',
-                'quantity' => 'numeric|integer|min:1',
-            ]);
-
-
-            //الطريقة الاولى بدون قفل
-
-            $user = $request->user();
-
-            $cart = Cart::firstOrCreate(['user_id' => $user->id]);
-
-
-            $product = Product::findOrFail($request->product_id);
-
-            if($request->quantity > $product->quantity ){
-
-                return response()->json(['message' => 'Product out of stock'], 404);
-            }
-             if($request->quantity == 0){
-
-                 $this->deleteCart($request->product_id);
-
-             }
-
-            $cartProduct = CartProduct::where(['product_id' => $request->product_id, 'cart_id' => $cart->id])->first();
-
-            if ($cartProduct ) {
-
-                $cartProduct->quantity = $request->quantity;
-                $cartProduct->save();
-            } else {
-                $cartProduct = CartProduct::create([
-                    'cart_id' => $cart->id,
-                    'quantity' => $request->quantity,
-                    'product_id' => $request->product_id,
-                ]);
-            }
-
-            // Add the product to the cart
-
-
-            return response()->json([
-                'status' => 'success',
-                'message' => 'Product added to your cart successfully.',
-                'data' => $cartProduct,
-            ], 200);
-        } catch (ValidationException $e) {
-            return response()->json(['status' => 'failed', 'message' => 'Validation failed.', 'errors' => $e->errors()], 422);
-        } catch (Exception $e) {
-            return response()->json(['status' => 'failed', 'message' => 'Something went wrong.', 'error' => $e->getMessage()], 500);
-        }
-    }
-        */
+   
     
 // طريقة القفل
-/*public function AddToCart(Request $request)
+public function AddToCart(Request $request)
 {
     try {
         $request->validate([
@@ -123,7 +64,7 @@ class CartController extends Controller
 
         return DB::transaction(function () use ($request, $user) {
 
-            // 🔒 قفل المنتج
+            // قفل المنتج
             $product = Product::where('id', $request->product_id)
                               ->lockForUpdate()
                               ->first();
@@ -174,7 +115,9 @@ class CartController extends Controller
             'error' => $e->getMessage()
         ], 500);
     }
-}*/
+}
+
+/*
 public function AddToCart(Request $request)
 {
     try {
@@ -242,6 +185,7 @@ public function AddToCart(Request $request)
         ], 500);
     }
 }
+    */
 
     /**
      * Remove a product from the user's cart.

@@ -31,16 +31,10 @@ use Illuminate\Support\Facades\Route;
 | is assigned the "api" middleware group. Enjoy building your API!
 |
 */
-
-
-
 Route::middleware('guest:sanctum')->group(function () {
 
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
-
-
-
 
 });
 
@@ -54,16 +48,18 @@ Route::middleware('guest:sanctum')->group(function () {
 
     Route::get('/shops', [ShopController::class, 'index']);
     Route::get('/shops/{id}', [ShopController::class, 'show']);
-    Route::post('/shops', [ShopsController::class, 'store']);
+    Route::post('/shops', [ShopController::class, 'store']);
 
 
     // Additional routes for products within a shop
-    Route::get('/products', [ProductController::class, 'getAllProducts']);
+   // Route::get('/products', [ProductController::class, 'getAllProducts']);
     Route::get('shops/{shopId}/products', [ProductController::class, 'getProductInSpecificShop']);
+    //// الطلب السادس 
     Route::get('shops/{shopId}/products/{productId}', [ProductController::class, 'show']);
-
-    Route::post('shops/addProduct', [ProductsController::class, 'store']);
-
+    //// الطلب السابع
+    Route::put('shops/{shopId}/products/{productId}',[ProductController::class, 'edite']);
+    Route::post('/products/add', [ProductController::class, 'addProduct']);    //
+    Route::post('/shops/{shopId}/products',[ProductsController::class, 'store']);  
 
 
     Route::get('/category', [CategoryController::class, 'index']);
@@ -81,10 +77,12 @@ Route::middleware('guest:sanctum')->group(function () {
 
        // Route::post('/order', [OrderController::class, 'store']);
        Route::middleware('auth:sanctum')->post('/order', [OrderController::class, 'store']);
-        Route::get('/order/myOrder', [OrderController::class, 'getUserOrders']);
+       Route::get('/order/myOrder', [OrderController::class, 'getUserOrders']);
 
 
-        Route::post('/order/myOrders/edite/{orderId}', [OrderController::class, 'update']);
+       // Route::post('/order/myOrders/edite/{orderId}', [OrderController::class, 'update']);
+       //روت الطلب الثامن
+        Route::put('/order/myOrders/update/{orderId}', [OrderController::class, 'update']);
         Route::delete('/order/myOrders/{orderId}', [OrderController::class, 'destroy']);
 
 
@@ -94,137 +92,10 @@ Route::middleware('guest:sanctum')->group(function () {
         Route::post('/cart/addToCart', [CartController::class, 'AddToCart']);
         Route::delete('/cart/removeFromCart/{product_id}', [CartController::class, 'RemoveFromCart'])
         ;
-        Route::delete('/cart/deleteCart', [CartController::class, 'deleteCart']);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-       // });
-    // Route::post('shops/addProduct', [ProductsController::class, 'store']);
-
-
-    // Route::post('/category/edite/{id}', [CategoriesController::class, 'update']);
-    // Route::delete('/category/{id}', [CategoriesController::class, 'destroy']);
-
-
-
-    // Route::post('/category/edite/{id}', [CategoriesController::class, 'update']);
-    // Route::delete('/category/{id}', [CategoriesController::class, 'destroy']);
-
-
-
-
-
-//    Route::get('/brand', [BrandController::class, 'index']);
-//    Route::get('/brand/{id}', [BrandController::class, 'show']);
-
-
-//    Route::post('/rolerequest', [RoleRequestController::class, 'store']);
-
-
-
-
-//    Route::get('/favoritelist/myfavoritelist', [FavoriteListController::class, 'getAllMyFavoriteProducts']);
-//    Route::post('/favoritelist/addtofavoritelist', [FavoriteListController::class, 'AddToMyFavoriteList']);
-//    Route::delete('/favoritelist/removefromfavoritelist/{productId}', [FavoriteListController::class, 'RemoveFromMyFavoriteList']);
-//    Route::delete('/favoritelist/deletefavoritelist', [FavoriteListController::class, 'deleteMyFavoriteList']);
-
-
-
-
-/*    Route::post('/creditcard/execute_payment', [CreditCardController::class,'executePayment']);
-    Route::post('/creditcard/refundmoneytocustomer', [CreditCardController::class,'refundMoneyToCustomer']);*/
-
-
-
-    // this is for shop     refundMoneyToCustomer
-
-//     Route::middleware('checkRole:admin,super admin')->group(function () {
-//         Route::post('/shops', [ShopController::class, 'store']);
-//         Route::delete('/shops/{id}', [ShopController::class, 'destroy']);
-//         Route::post('/shops/edite/{id}', [ShopController::class, 'update']);
-
-// //         Route::post('shops/{shopId}/products', [ProductController::class, 'store']);
-// //         Route::post('shops/{shopId}/products/edite/{productId}', [ProductController::class, 'edite']);
-// //         Route::delete('shops/{shopId}/products/{productId}', [ProductController::class, 'destroy']);
-
-
-//         Route::post('/brand', [BrandController::class, 'store']);
-//         Route::post('/brand/edite/{id}', [BrandController::class, 'update']);
-//         Route::delete('/brand/{id}', [BrandController::class, 'destroy']);
-//     });
-//     Route::middleware('checkRole:admin')->group(function () {
-
-//     Route::post('/shops', [ShopController::class, 'store']);
-
-
-
-//     Route::post('shops/{shopId}/products', [ProductController::class, 'store']);
-//     Route::post('shops/{shopId}/products/edite/{productId}', [ProductController::class, 'edite']);
-//     Route::delete('shops/{shopId}/products/{productId}', [ProductController::class, 'destroy']);
-
-
-// });
-
-//     Route::middleware('checkRole:super admin')->group(function () {
-//         Route::post('/category', [CategoryController::class, 'store']);
-//         Route::post('/category/edite/{id}', [CategoryController::class, 'update']);
-//         Route::delete('/category/{id}', [CategoryController::class, 'destroy']);
-//     });
-
-
-
-//     Route::middleware('checkRole:super admin')->group(function () {
-//         Route::get('/rolerequest', [RoleRequestController::class, 'index']);
-//         Route::get('/rolerequest/{id}', [RoleRequestController::class, 'show']);
-//         Route::post('/rolerequest/edite/{id}', [RoleRequestController::class, 'update']);
-//     });
-
-
+        //Route::delete('/cart/deleteCart', [CartController::class, 'deleteCart']);
+        Route::post('/cart/add', [CartController::class, 'addToCart'])->middleware('auth:sanctum');
     });
 
+    Route::get('/products', [ProductController::class, 'getAllProducts']);
+    Route::get('/products/{productId}', [ProductController::class, 'show']);
 
-
-
-// Route::post('/user/editProfile', [ProfileController::class, 'editProfile'])->middleware('auth:sanctum');
-
-
-
-// Route::apiResource('orders', OrderController::class);
-
-
-
-    // Route::apiResource('/category', CategoryController::class);
-    // Route::apiResource('/product', ProductController::class);
-
-    // Route::post('/product/edite/{id}', [ProductController::class, 'edite']);
-
-
-
-// Route::apiResource('/brand',BrandController::class)->middleware('auth:sanctum');
-
-// Route::apiResource('/product', ProductController::class);
-
-// Route::post('/product/edite/{id}', [ProductController::class, 'edite']);

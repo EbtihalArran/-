@@ -34,7 +34,7 @@ return new class extends Migration
             $table->foreign('category_id')->references('id')->on('categories')->cascadeOnDelete();
             $table->foreign('brand_id')->references('id')->on('brands')->cascadeOnDelete();
             $table->foreign('shop_id')->references('id')->on('shops')->cascadeOnDelete();
-            
+            //
 
 
             
